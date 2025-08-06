@@ -1,0 +1,27 @@
+{
+  "name": "y",
+  "version": "1.0.0",
+  "main": "content.ts",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:extension": "vite build && cp manifest.json dist/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wubeZ/component-lens.git"
+  },
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/wubeZ/component-lens/issues"
+  },
+  "homepage": "https://github.com/wubeZ/component-lens#readme",
+  "description": "",
+  "devDependencies": {
+    "@types/chrome": "^0.1.1",
+    "@types/node": "^24.1.0",
+    "typescript": "^5.9.2",
+    "vite": "^7.0.6"
+  }
+}
