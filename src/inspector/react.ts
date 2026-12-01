@@ -3,6 +3,14 @@
 // private to React and untyped, so this file treats them as `unknown` and
 // checks every field it reads. The tests in tests/unit pin the behavior for
 // each supported React major version.
+//
+// Dev builds record an owner for every element: the component whose code
+// created it. The owner chain answers "which code rendered this", and it skips
+// wrappers such as router and error boundary components that only pass
+// children through. In React 19 the chain also includes server components,
+// which never run in the browser and so have no fiber of their own.
+// Production builds record no owners, so this file falls back to the chain of
+// enclosing components.
 
 const FIBER_KEY_PREFIXES = [
 	"__reactFiber$", // React 17 and later
@@ -12,11 +20,11 @@ const FIBER_KEY_PREFIXES = [
 const MAX_PARENTS = 3;
 
 export interface ComponentInfo {
-	/** Name of the nearest component that rendered the node. */
+	/** Name of the component that rendered the node. */
 	name: string;
-	/** Names of the enclosing components, nearest first, at most three. */
+	/** The components that rendered that one, nearest first, at most three. */
 	parents: string[];
-	/** The component's first DOM element, used for the outline. */
+	/** The component's outermost DOM element around the node, for the outline. */
 	element: Element;
 }
 
@@ -28,28 +36,69 @@ interface Fiber {
 	return: unknown;
 	child: unknown;
 	sibling: unknown;
+	/** A fiber, or in React 19 a server component entry. Dev builds only. */
+	debugOwner: unknown;
 }
 
+/** An owner is a client component's fiber or a React 19 server component entry. */
+type Owner =
+	| { kind: "fiber"; fiber: Fiber; raw: object }
+	| { kind: "server"; name: string; owner: unknown; raw: object };
+
 export function describeComponent(node: Node): ComponentInfo | null {
-	const component = nearestComponent(findHostFiber(node));
+	// Start from an element. Text nodes have fibers too, but older React
+	// versions don't record their owner.
+	const start = closestElement(node);
+	const host = start && findHostFiber(start);
+	if (!start || !host) return null;
+	return describeByOwner(host, start) ?? describeByParent(host, start);
+}
+
+function describeByOwner(host: Fiber, node: Node): ComponentInfo | null {
+	const owner = toOwner(host.debugOwner);
+	if (!owner) return null;
+
+	const element = outermostElementOwnedBy(host, owner.raw) ?? closestElement(node);
+	if (!element) return null;
+
+	const name = ownerName(owner);
+	const parents = collectNames(name, nextOwner(owner), (o) => ({
+		name: ownerName(o),
+		next: nextOwner(o),
+	}));
+	return { name, parents, element };
+}
+
+function describeByParent(host: Fiber, node: Node): ComponentInfo | null {
+	const component = nearestComponent(host);
 	if (!component) return null;
 
 	const element = firstElement(component) ?? closestElement(node);
 	if (!element) return null;
 
 	const name = componentName(component);
-	const parents: string[] = [];
-	let fiber = nearestComponent(toFiber(component.return));
-	while (fiber && parents.length < MAX_PARENTS) {
-		const parentName = componentName(fiber);
+	const parents = collectNames(name, nearestComponent(toFiber(component.return)), (f) => ({
+		name: componentName(f),
+		next: nearestComponent(toFiber(f.return)),
+	}));
+	return { name, parents, element };
+}
+
+/** Follows a chain of components and returns up to three names after `first`. */
+function collectNames<T>(
+	first: string,
+	start: T | null,
+	step: (item: T) => { name: string; next: T | null },
+): string[] {
+	const names: string[] = [];
+	for (let item = start; item && names.length < MAX_PARENTS; ) {
+		const { name, next } = step(item);
 		// React.memo with a custom compare function creates a wrapper fiber
 		// and an inner fiber with the same name. Show the name once.
-		const previous = parents.at(-1) ?? name;
-		if (parentName !== previous) parents.push(parentName);
-		fiber = nearestComponent(toFiber(fiber.return));
+		if (name !== (names.at(-1) ?? first)) names.push(name);
+		item = next;
 	}
-
-	return { name, parents, element };
+	return names;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -65,7 +114,59 @@ function toFiber(value: unknown): Fiber | null {
 		return: value.return,
 		child: value.child,
 		sibling: value.sibling,
+		debugOwner: value._debugOwner,
 	};
+}
+
+function toOwner(value: unknown): Owner | null {
+	if (!isRecord(value)) return null;
+	const fiber = toFiber(value);
+	if (fiber) return { kind: "fiber", fiber, raw: value };
+	// React 19 server component entry: { name, env, owner, ... }
+	if (typeof value.name === "string") {
+		return { kind: "server", name: value.name, owner: value.owner, raw: value };
+	}
+	return null;
+}
+
+function ownerName(owner: Owner): string {
+	switch (owner.kind) {
+		case "fiber":
+			return componentName(owner.fiber);
+		case "server":
+			return owner.name || "Anonymous";
+		default: {
+			const _exhaustive: never = owner;
+			return _exhaustive;
+		}
+	}
+}
+
+function nextOwner(owner: Owner): Owner | null {
+	switch (owner.kind) {
+		case "fiber":
+			return toOwner(owner.fiber.debugOwner);
+		case "server":
+			return toOwner(owner.owner);
+		default: {
+			const _exhaustive: never = owner;
+			return _exhaustive;
+		}
+	}
+}
+
+/**
+ * Walks up from the hovered DOM node through the DOM elements that the same
+ * owner created, and returns the outermost one.
+ */
+function outermostElementOwnedBy(host: Fiber, owner: object): Element | null {
+	let result: Element | null = null;
+	for (let fiber: Fiber | null = host; fiber; fiber = toFiber(fiber.return)) {
+		if (!(fiber.stateNode instanceof Element)) continue;
+		if (fiber.debugOwner !== owner) break;
+		result = fiber.stateNode;
+	}
+	return result;
 }
 
 /** Finds the fiber of the node, or of its nearest ancestor that React rendered. */
