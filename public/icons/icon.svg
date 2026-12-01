@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <style>
+    /* At 16px the brackets turn to mush, so hide them and thicken the lens. */
+    @media (max-width: 20px) {
+      .brackets { display: none; }
+      .lens { stroke-width: 18; }
+      .handle { stroke-width: 22; }
+    }
+  </style>
+  <rect width="128" height="128" rx="28" fill="#111827"/>
+  <circle class="lens" cx="54" cy="54" r="31" fill="none" stroke="#2dd4bf" stroke-width="12"/>
+  <line class="handle" x1="78" y1="78" x2="104" y2="104" stroke="#2dd4bf" stroke-width="16" stroke-linecap="round"/>
+  <g class="brackets" fill="none" stroke="#f9fafb" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="47,41 35,54 47,67"/>
+    <polyline points="61,41 73,54 61,67"/>
+  </g>
+</svg>
