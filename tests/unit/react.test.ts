@@ -56,7 +56,7 @@ for (const version of VERSIONS) {
 			expect(load("react").version.split(".")[0]).toBe(String(version));
 		});
 
-		it("names the nearest function component and up to three parents", () => {
+		it("names the component that rendered the node and up to three owners", () => {
 			expect(describeComponent(byTestId("nav-label"))).toEqual({
 				name: "NavItem",
 				parents: ["Sidebar", "Layout", "App"],
@@ -69,10 +69,15 @@ for (const version of VERSIONS) {
 			expect(describeComponent(text)?.name).toBe("NavItem");
 		});
 
-		it("names a class component", () => {
+		it("lists the components that created the element, not the wrappers around it", () => {
+			// App writes <ClassCard /> and passes it to Layout as children.
 			const info = describeComponent(byTestId("class-text"));
 			expect(info?.name).toBe("ClassCard");
-			expect(info?.parents).toEqual(["Layout", "App"]);
+			expect(info?.parents).toEqual(["App"]);
+		});
+
+		it("outlines the outermost element the component created", () => {
+			expect(describeComponent(byTestId("class-text"))?.element.tagName).toBe("SECTION");
 		});
 
 		it("names a memo component by its inner function", () => {

@@ -32,7 +32,7 @@ for (const version of [16, 17, 18, 19]) {
 			await expect(label(page)).toHaveText("App › Layout › Sidebar › NavItem");
 
 			await page.getByTestId("forward-ref-input").hover();
-			await expect(label(page)).toHaveText("App › Layout › FancyInput");
+			await expect(label(page)).toHaveText("App › FancyInput");
 		});
 
 		test("copies the name on click without running the page's click handler", async ({ page }) => {
@@ -63,7 +63,7 @@ for (const version of [16, 17, 18, 19]) {
 
 			await toggleInspector(page);
 			await page.getByTestId("memo-badge").hover();
-			await expect(label(page)).toHaveText("App › Layout › Badge");
+			await expect(label(page)).toHaveText("App › Badge");
 		});
 	});
 }
@@ -72,7 +72,9 @@ test("explains minified names on a production build", async ({ page }) => {
 	await openFixture(page, 19, "app.prod.js");
 	await toggleInspector(page);
 	await page.getByTestId("nav-label").hover();
-	await expect(label(page)).toContainText("(minified, use a dev build)");
+	// Production builds record no owners, so the path falls back to the
+	// enclosing components: NavItem, Sidebar, Layout, and App, all minified.
+	await expect(label(page)).toHaveText(/^(\S+ › ){3}\S+ \(minified, use a dev build\)$/);
 });
 
 test("keeps its look when page CSS restyles every element", async ({ page }) => {
