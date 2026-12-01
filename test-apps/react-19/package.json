@@ -1,0 +1,8 @@
+{
+  "name": "react-19-fixture",
+  "private": true,
+  "dependencies": {
+    "react": "19",
+    "react-dom": "19"
+  }
+}
