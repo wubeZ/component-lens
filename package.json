@@ -1,27 +1,34 @@
 {
-  "name": "y",
-  "version": "1.0.0",
-  "main": "content.ts",
+  "name": "component-lens",
+  "version": "0.1.0",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "build:extension": "vite build && cp manifest.json dist/"
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:setup": "node scripts/setup-test-apps.mjs",
+    "test:e2e": "npm run build && node scripts/build-fixtures.mjs && playwright test",
+    "zip": "npm run build && cd dist && zip -qr ../component-lens.zip ."
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/wubeZ/component-lens.git"
   },
-  "author": "",
-  "license": "ISC",
+  "author": "wubeZ",
+  "license": "MIT",
   "bugs": {
     "url": "https://github.com/wubeZ/component-lens/issues"
   },
   "homepage": "https://github.com/wubeZ/component-lens#readme",
-  "description": "",
+  "description": "Chrome extension that shows which React component rendered the element under the pointer.",
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@types/chrome": "^0.1.1",
     "@types/node": "^24.1.0",
+    "jsdom": "^31.0.1",
     "typescript": "^5.9.2",
-    "vite": "^7.0.6"
-  }
+    "vite": "^7.0.6",
+    "vitest": "^5.1.2"
+  },
+  "private": true,
+  "type": "module"
 }
