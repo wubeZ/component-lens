@@ -2,7 +2,7 @@
 
 A Chrome extension that shows which React component rendered the element under your pointer.
 
-One click on the toolbar icon, no DevTools, no build plugin, and you see the component name and its parents. Production builds minify component names, so use it on dev servers and staging builds.
+One click on the toolbar icon, no DevTools, no build plugin, and you see which component rendered an element and which components rendered that one. Production builds minify component names, so use it on dev servers and staging builds.
 
 ![Component Lens demo](docs/demo.gif)
 
@@ -22,7 +22,7 @@ To install from source:
 Inspect mode works in the current tab only:
 
 - Click the toolbar icon or press Alt+Shift+C to turn on inspect mode.
-- Hover any element. An outline appears around the component's DOM node, with a label such as `Layout › Sidebar › NavItem`. The last name is the component, and up to three parents come before it.
+- Hover any element. An outline appears around the component's DOM element, with a label such as `App › Sidebar › NavItem`. The last name is the component whose code created the element. Up to three components come before it: the one that rendered `NavItem`, the one that rendered that one, and so on. Wrapper components that only pass children through, such as routers and error boundaries, are left out.
 - Click to copy the component name to the clipboard. The page's own click handler does not run, and the label shows "Copied".
 - Press Esc, click the icon again, or press the shortcut again to turn inspect mode off.
 
@@ -30,7 +30,7 @@ You do not need React DevTools installed.
 
 ## Supported versions
 
-Component Lens supports React 16, 17, 18, and 19 in Chrome.
+Component Lens supports React 16, 17, 18, and 19 in Chrome. It works with Vite and Next.js dev servers. In the Next.js App Router, the label also names server components, which never run in the browser.
 
 ## Limits
 
@@ -42,7 +42,7 @@ Component Lens does not work everywhere:
 
 ## How it works
 
-When you turn on inspect mode, the extension injects a script into the page's main world with `chrome.scripting.executeScript`. On hover, the script reads the React fiber from the DOM node's `__reactFiber$` key (React 17 and later) or `__reactInternalInstance$` key (React 16). It follows `fiber.return` up to the nearest function or class component and reads its `displayName` or `name`.
+When you turn on inspect mode, the extension injects a script into the page's main world with `chrome.scripting.executeScript`. On hover, the script reads the React fiber from the DOM node's `__reactFiber$` key (React 17 and later) or `__reactInternalInstance$` key (React 16). In dev builds, React records an owner for each element: the component whose code created it. The script follows that owner chain and reads each component's `displayName` or `name`. React 19 includes server components in the chain. Production builds record no owners, so the script follows the enclosing components instead.
 
 ## Development
 
