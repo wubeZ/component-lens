@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Component Lens",
+  "version": "0.1.0",
+  "description": "Hover any element on a React page to see which component rendered it.",
+  "minimum_chrome_version": "111",
+  "permissions": ["activeTab", "scripting"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Component Lens: toggle inspect mode (Alt+Shift+C)",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Alt+Shift+C" },
+      "description": "Toggle inspect mode"
+    }
+  }
+}
