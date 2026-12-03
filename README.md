@@ -8,25 +8,49 @@ It is a Chrome extension for React 16 to 19 dev servers that needs no React DevT
 
 ## Install
 
-Component Lens is coming soon to the Chrome Web Store.
+Component Lens is not in the Chrome Web Store. You install it from a GitHub release, which takes about a minute.
 
-To install the latest release:
+You need Chrome 111 or later. Other Chromium browsers at version 111 or later, such as Edge and Brave, load the same folder the same way, but only Chrome is tested.
 
-1. Download `component-lens.zip` from the [latest release](https://github.com/wubeZ/component-lens/releases/latest) and unzip it.
-2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Click **Load unpacked** and pick the unzipped folder.
+1. Download `component-lens.zip` from the [latest release](https://github.com/wubeZ/component-lens/releases/latest).
+2. Unzip it to a folder you will keep, such as `~/Extensions/component-lens`. Chrome loads the extension from this folder every time it starts, so don't delete it.
+3. Open `chrome://extensions` in Chrome.
+4. Turn on **Developer mode** in the top-right corner.
+5. Click **Load unpacked** and pick the unzipped folder. The folder you pick contains `manifest.json`.
+6. Click the puzzle-piece icon in the toolbar, then click the pin next to Component Lens. The icon now stays in the toolbar.
 
-To build from source, run `npm install` and `npm run build`, then load the `dist/` folder the same way.
+Chrome may show a notice about extensions in developer mode when it starts. You can dismiss it. It appears for every extension that isn't from the Chrome Web Store.
+
+To build from source instead, run `npm install` and `npm run build`, then load the `dist/` folder in step 5.
 
 ## Use it
 
 1. Open a React app that runs in development mode, such as `npm run dev` in a Vite or Next.js project.
 2. Click the Component Lens icon, or press Alt+Shift+C.
 3. Hover an element. An outline marks the component, and a label such as `App › Sidebar › NavItem` names it. The last name is the component whose code created the element. Up to three names before it show the components that rendered that one.
-4. Click to copy the component name. The page's own click handler does not run while inspect mode is on.
+4. Click to copy the component name. The page's own click handler does not run while inspect mode is on, so you can click buttons and links safely.
 5. Press Esc, or click the icon again, to turn inspect mode off.
 
 The label leaves out wrapper components that only pass children through, such as routers and error boundaries. In the Next.js App Router, the label also names server components.
+
+Inspect mode lasts until you turn it off or the page reloads. After a reload, click the icon again.
+
+To change the shortcut, open `chrome://extensions/shortcuts` and edit the Component Lens entry.
+
+## Update or remove it
+
+To update, download the new `component-lens.zip`, replace the files in your folder with the new ones, and click the reload arrow on the Component Lens card in `chrome://extensions`.
+
+To remove it, click **Remove** on the Component Lens card in `chrome://extensions`, then delete the folder.
+
+## Troubleshooting
+
+If no label appears when you hover:
+
+- Check that the page uses React. The label appears only on elements that React rendered.
+- Check that the app runs a development build. Production builds still show a label, but with minified names.
+- Check the toolbar icon. If it shows "off", Chrome doesn't allow extensions on that page.
+- If the element is inside an `iframe`, Component Lens can't see it.
 
 ## Limits
 
@@ -61,16 +85,17 @@ These scripts are available:
 - `npm run typecheck` runs the TypeScript compiler.
 - `npm test` runs the unit tests in `tests/unit/` with Vitest and jsdom.
 - `npm run test:e2e` builds the extension and runs the Playwright tests in `tests/e2e/` in Chromium.
-- `npm run zip` builds `component-lens.zip` for the Chrome Web Store.
-- `node scripts/record-demo.mjs` records `docs/demo.gif` and writes the store images to `store-assets/`. It needs `ffmpeg` and a fresh `npm run build`.
+- `npm run zip` builds `component-lens.zip`, the file each release attaches.
+- `node scripts/record-demo.mjs` records `docs/demo.gif` and writes promo images to `store-assets/`. It needs `ffmpeg` and a fresh `npm run build`.
 
 ## Release a version
 
 1. Set the new version in `package.json` and `public/manifest.json`.
-2. Write the changes as the message of an annotated tag: `git tag -a v0.2.0`.
-3. Push the tag: `git push origin v0.2.0`.
+2. Write the release notes in a file, such as `notes.md`. Make the first line the version, then a blank line, then the changes.
+3. Create an annotated tag from that file: `git tag -a v0.2.0 --cleanup=verbatim -F notes.md`. Without `--cleanup=verbatim`, git deletes every line that starts with `#`, including Markdown headings.
+4. Push the tag: `git push origin v0.2.0`.
 
-The Release workflow checks that the tag matches both versions, runs every test, and creates a GitHub release with `component-lens.zip`. The tag message becomes the release notes.
+The Release workflow checks that the tag matches both versions, runs every test, and creates a GitHub release with `component-lens.zip`. Everything after the first line of the tag message becomes the release notes.
 
 ## Privacy
 
