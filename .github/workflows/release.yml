@@ -33,13 +33,23 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - run: npm run zip
-      # The release notes are the annotated tag's message. Write the changelog
-      # there: git tag -a v0.1.0 -F notes.md
+      # actions/checkout fetches the tag without its message, so fetch the
+      # annotated tag again. The release notes are the tag message after its
+      # first line.
+      - name: Read the release notes from the tag
+        run: |
+          git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
+          if [ "$(git cat-file -t "$GITHUB_REF_NAME")" != "tag" ]; then
+            echo "::error::$GITHUB_REF_NAME is not an annotated tag. Create it with git tag -a."
+            exit 1
+          fi
+          git for-each-ref --format='%(contents:body)' "refs/tags/$GITHUB_REF_NAME" > release-notes.md
+          test -s release-notes.md || { echo "::error::The tag message has no release notes after its first line."; exit 1; }
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" component-lens.zip \
             --title "Component Lens $GITHUB_REF_NAME" \
-            --notes-from-tag \
+            --notes-file release-notes.md \
             --verify-tag
